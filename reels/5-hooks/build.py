@@ -11,13 +11,12 @@ DUR = 5.16
 DARK = '#523301'
 PILL = 'vole ces 5 hooks pour ta semaine :'
 # this week's hooks (fill-in templates, like hers)
-DAYS = [      # this week's hooks — generic fill-in templates any creator can use in HER OWN niche (her rule, 22 Nov:
-    # not about Instagram / views / clients, she is the Instagram coach, her audience works in every kind of métier)
-    ('LUNDI :', 46, 770, ['Tu fais sûrement cette erreur', 'quand tu [action du quotidien].']),
-    ('MARDI :', 46, 945, ['Le mythe sur [sujet] que tout', 'le monde croit encore.']),
-    ('MERCREDI :', 34, 1110, ['Ce que je ne ferai plus jamais', 'après [X] ans en tant que [métier].']),
-    ('JEUDI :', 40, 1290, ['Si tu veux [résultat], commence', 'par arrêter de [mauvaise habitude].']),
-    ('VENDREDI :', 34, 1475, ['La question qu’on me pose', 'tous les jours : [question].']),
+DAYS = [      # week of 2026-11-30 — generic fill-in templates (any métier), inspired by her Notion Hook library categories
+    ('LUNDI :', 46, 770, ['Les [métier] qui [résultat] ont toutes', 'ce point commun. Un seul.']),
+    ('MARDI :', 46, 945, ['Je vais être honnête : [croyance],', 'ça ne marche pas.']),
+    ('MERCREDI :', 34, 1110, ['Il y a [X] ans, je [situation].', 'Aujourd’hui, [résultat].']),
+    ('JEUDI :', 40, 1290, ['Moi qui pensais que [croyance]…', 'avant de devenir [métier].']),
+    ('VENDREDI :', 34, 1475, ['Chaque [période] sans [action],', 'c’est [conséquence]. Fais le calcul.']),
 ]
 
 
