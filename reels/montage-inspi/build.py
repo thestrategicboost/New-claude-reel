@@ -3,7 +3,7 @@
 two fixed labels on top ("avec ce son" / "cette transition"), on each line a sound player pill slides in on the left
 and a transition tile (her own frame with the effect) pops in on the right, then the transition plays on the cut
 with its sound: Brush Glitch (baked into assets/aroll.mp4 by ffmpeg), Slide Left (whip blur), Shake & Flash, Hand
-Click. CTA in her gold pill, her usual one-word captions, lilac look.
+Click. CTA in her white pill (no gold), names written simply in French (v2), her usual one-word captions, lilac look.
 
 PY build.py    writes index.html
 """
@@ -16,12 +16,13 @@ DUR = float(subprocess.run([shutil.which('ffprobe') or 'ffprobe', '-v', 'error',
                             'csv=p=0', 'assets/aroll.mp4'], capture_output=True, text=True).stdout.strip())
 INK, CREAM = '#2A1A10', '#F4EEE6'
 PILL = 'linear-gradient(135deg,#EBCB8B 0%,#C99A55 55%,#A97A3E 100%)'
-TOP = 250
+TOP = 345          # below the « Reels d'essai » band
 L = [0.0, 2.44, 4.98, 7.50]          # line starts (edit clock)
 J = [2.44, 4.98, 7.50, 9.70]         # the cut that ends each line, where its transition plays
 # real CapCut names, read off the inspiration: transition tile, sound title, sound author · length
-LINES = [('glitch', 'Brush Glitch', 'Glitch sound that matches t...', 'Y8MD · 00:01'), ('slide', 'Slide Left', 'Deep woosh', '00:04'),
-         ('flash', 'Shake & Flash', 'Camera flash sound(240753)', "TannY's · 00:07"), ('click', 'Hand Click', 'Mouse, click 2', 'Hertz Box Music · 00:01')]
+# v2 (her ask, 2 Dec): names written simply, in French, like a real edit — no machine-looking titles, ids or authors
+LINES = [('glitch', 'Glitch', 'Son glitch', '0:01'), ('slide', 'Glisser à gauche', 'Woosh', '0:01'),
+         ('flash', 'Flash', 'Appareil photo', '0:01'), ('click', 'Clic', 'Clic souris', '0:01')]
 NOTE = ('<svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 17.5V6l10-2v11.5" stroke="#fff" stroke-width="2" fill="none" '
         'stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="#fff"/><circle cx="16.5" cy="15.5" r="2.5" fill="#fff"/></svg>')
 
@@ -57,14 +58,14 @@ def captions():
 
 def scenes():
     H, T, S = [], [], []
-    T.append("gsap.set('#cam',{scale:1.12});")
+    T.append("gsap.set('#cam',{scale:1});")      # no constant zoom on her face
     # the two labels stay on the whole tutorial part
-    H.append('<div id="hd" class="hd"><span>avec ce son</span><span>cette transition</span></div>')
+    H.append('<div id="hd" class="hd"><span><b>AVEC CE SON</b></span><span><b>CETTE TRANSITION</b></span></div>')
     T += show('#hd', .05, J[3], "{autoAlpha:0,y:-20}", .25, 'power3.out')
     for k, (key, tile, sound, dur) in enumerate(LINES):
         a, b = L[k] + .18, J[k] + .02
         H.append(f'<div id="sp{k}" class="sp"><i class="ic">{NOTE}</i><div class="st"><b>{sound}</b><small>{dur}</small>'
-                 f'<div class="pr"><i id="pb{k}"></i></div></div><span class="ac">☆</span><span class="ac">＋</span></div>')
+                 f'<div class="pr"><i id="pb{k}"></i></div></div></div>')
         H.append(f'<div id="tt{k}" class="tt"><div class="ti"><img src="assets/tiles/{key}.jpg"/></div><span>{tile}</span></div>')
         T += show(f'#tt{k}', a, b, "{autoAlpha:0,scale:.6,y:-10}", .3, 'back.out(2)')
         T += show(f'#sp{k}', a + .45, b, "{autoAlpha:0,x:-60}", .3, 'power3.out')
@@ -74,8 +75,8 @@ def scenes():
     S.append(('glitch2', J[0] - .16, .55))
     # 2. Slide Left: whip out to the left with motion blur, the next shot whips in from the right
     j = J[1]
-    T += [f"tl.to('#cam',{{x:-260,scale:1.55,filter:'blur(26px)',duration:.16,ease:'power2.in'}},{j - .16:.3f});",
-          f"tl.fromTo('#cam',{{x:260,scale:1.55,filter:'blur(26px)'}},{{x:0,scale:1.12,filter:'blur(0px)',duration:.22,ease:'power2.out',immediateRender:false}},{j:.3f});"]
+    T += [f"tl.to('#cam',{{x:-260,scale:1.15,filter:'blur(26px)',duration:.16,ease:'power2.in'}},{j - .16:.3f});",
+          f"tl.fromTo('#cam',{{x:260,scale:1.15,filter:'blur(26px)'}},{{x:0,scale:1,filter:'blur(0px)',duration:.22,ease:'power2.out',immediateRender:false}},{j:.3f});"]
     S.append(('whoosh-short', j - .2, .6))
     # 3. Shake & Flash: white flash on the cut and a camera shake
     j = J[2]
@@ -91,8 +92,7 @@ def scenes():
     T += ["gsap.set('#ck',{autoAlpha:0});",
           f"tl.fromTo('#ck',{{autoAlpha:1,scale:.4}},{{autoAlpha:1,scale:1.15,duration:.22,ease:'power3.out',immediateRender:false}},{j - .06:.3f});",
           f"tl.to('#ck',{{autoAlpha:0,duration:.12}},{j + .16:.3f});",
-          f"tl.fromTo('#cam',{{scale:1.12}},{{scale:1.24,duration:.08,ease:'power2.out',immediateRender:false}},{j - .02:.3f});",
-          f"tl.to('#cam',{{scale:1.12,duration:.25,ease:'power2.inOut'}},{j + .08:.3f});"]
+          f"tl.set('#cam',{{x:10,y:-6}},{j - .02:.3f});", f"tl.set('#cam',{{x:-6,y:4}},{j + .03:.3f});", f"tl.set('#cam',{{x:0,y:0}},{j + .08:.3f});"]   # small knock, no zoom
     S.append(('click', j - .06, .7))
     # CTA: her gold pill "abonne-toi"
     H.append('<div id="cta" class="pill">abonne-toi pour plus de conseils</div>')
@@ -107,30 +107,27 @@ html,body{{width:1080px;height:1920px;overflow:hidden;background:#000}}
 #root{{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000}}
 #cam{{position:absolute;inset:0;transform-origin:50% 45%}}
 .full{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}}
-.hd{{position:absolute;left:70px;right:70px;top:{TOP}px;z-index:20;display:flex;justify-content:space-between;
-  font:800 50px/1 Poppins;white-space:nowrap;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.55),0 0 24px rgba(0,0,0,.25)}}
-.hd span:last-child{{width:420px;text-align:center}}
-.hd span:first-child{{width:420px;text-align:center}}
+.hd{{position:absolute;left:70px;right:70px;top:{TOP}px;z-index:20;display:flex;justify-content:space-between}}
+.hd span{{width:420px;text-align:center}}
+.hd span b{{display:inline-block;background:#523301;color:#fff;font:400 50px/1.15 Anton;letter-spacing:.04em;padding:4px 22px 0}}
 .tt{{position:absolute;right:120px;top:{TOP + 92}px;z-index:20;width:230px;padding:10px 10px 8px;border-radius:22px;
-  background:rgba(42,26,16,.82);border:1.5px solid rgba(233,201,143,.65);box-shadow:0 16px 36px rgba(0,0,0,.35);text-align:center}}
+  background:#fff;box-shadow:0 14px 30px rgba(0,0,0,.25);text-align:center}}
 .ti{{position:relative;width:210px;height:210px;border-radius:14px;overflow:hidden}}
 .ti img{{width:100%;height:100%;object-fit:cover;display:block}}
-.ti em{{position:absolute;left:8px;top:6px;font:700 22px/1 Poppins;color:#EBCB8B;font-style:normal;text-shadow:0 1px 3px rgba(0,0,0,.6)}}
-.tt span{{display:block;margin-top:8px;font:600 26px/1.1 Poppins;color:{CREAM}}}
-.sp{{position:absolute;left:70px;top:{TOP + 150}px;z-index:20;width:640px;height:104px;padding:0 18px;border-radius:26px;display:flex;align-items:center;gap:16px;
-  background:rgba(42,26,16,.82);border:1.5px solid rgba(233,201,143,.4);box-shadow:0 16px 36px rgba(0,0,0,.35)}}
-.ic{{width:62px;height:62px;flex:none;border-radius:50%;background:{PILL};display:flex;align-items:center;justify-content:center}}
+.tt span{{display:block;margin-top:8px;font:italic 800 26px/1.1 Poppins;letter-spacing:-.03em;color:#523301}}
+.sp{{position:absolute;left:70px;top:{TOP + 150}px;z-index:20;width:600px;height:104px;padding:0 24px 0 18px;border-radius:52px;display:flex;align-items:center;gap:16px;
+  background:#fff;box-shadow:0 14px 30px rgba(0,0,0,.25)}}
+.ic{{width:66px;height:66px;flex:none;border-radius:50%;background:#523301;display:flex;align-items:center;justify-content:center}}
 .st{{flex:1;min-width:0}}
-.st b{{display:block;font:600 26px/1.15 Poppins;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.st small{{display:block;font:500 20px/1.2 Poppins;color:rgba(244,238,230,.6);margin-top:2px}}
-.pr{{height:5px;border-radius:3px;background:rgba(244,238,230,.18);margin-top:8px;overflow:hidden}}
-.pr i{{display:block;height:100%;background:#E9C98F}}
-.ac{{font:500 30px/1 Poppins;color:rgba(244,238,230,.8)}}
+.st b{{display:block;font:italic 800 34px/1.1 Poppins;letter-spacing:-.03em;color:#523301;white-space:nowrap}}
+.st small{{display:block;font:600 20px/1.2 Poppins;color:#9a8a7c;margin-top:2px}}
+.pr{{height:6px;border-radius:3px;background:#EFE6DC;margin-top:8px;overflow:hidden}}
+.pr i{{display:block;height:100%;background:#523301}}
 .fl{{position:absolute;inset:0;z-index:40;background:#fff}}
 .ck{{position:absolute;left:740px;top:820px;width:200px;height:200px;z-index:21;overflow:visible}}
 .ck path{{stroke:#fff;stroke-width:9;stroke-linecap:round;fill:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}}
-.pill{{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:{TOP + 40}px;z-index:22;padding:16px 46px 20px;border-radius:999px;
-  background:{PILL};font:italic 700 54px/1 Poppins;color:#fff;text-shadow:0 3px 0 rgba(70,35,5,.7)}}
+.pill{{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:{TOP + 40}px;z-index:22;padding:12px 40px 16px;border-radius:999px;
+  background:#fff;font:italic 800 50px/1 Poppins;letter-spacing:-.03em;color:#523301;box-shadow:0 10px 24px rgba(0,0,0,.25)}}
 .cap{{position:absolute;left:80px;right:80px;top:1250px;z-index:25;text-align:center;font:700 66px/1 Poppins;color:#fff;
   text-shadow:0 4px 0 #000,0 0 18px rgba(0,0,0,.45)}}
 '''
