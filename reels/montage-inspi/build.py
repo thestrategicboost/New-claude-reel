@@ -71,7 +71,7 @@ def scenes():
         T += show(f'#sp{k}', a + .45, b, "{autoAlpha:0,x:-60}", .3, 'power3.out')
         T += [f"gsap.set('#pb{k}',{{scaleX:0,transformOrigin:'0 50%'}});",
               f"tl.to('#pb{k}',{{scaleX:1,duration:{b - a - .5:.2f},ease:'none'}},{a + .5:.3f});"]
-    # 1. Brush Glitch: baked in the footage (2.26-2.62)
+    # 1. Glitch: baked in the footage (2.26-2.62)
     S.append(('glitch2', J[0] - .16, .55))
     # 2. Slide Left: whip out to the left with motion blur, the next shot whips in from the right
     j = J[1]
