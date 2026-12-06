@@ -11,12 +11,12 @@ DUR = 5.16
 DARK = '#523301'
 PILL = 'vole ces 5 hooks pour ta semaine :'
 # this week's hooks (fill-in templates, like hers)
-DAYS = [      # week of 2026-11-30 — generic fill-in templates (any métier), inspired by her Notion Hook library categories
-    ('LUNDI :', 46, 770, ['Les [métier] qui [résultat] ont toutes', 'ce point commun. Un seul.']),
-    ('MARDI :', 46, 945, ['Je vais être honnête : [croyance],', 'ça ne marche pas.']),
-    ('MERCREDI :', 34, 1110, ['Il y a [X] ans, je [situation].', 'Aujourd’hui, [résultat].']),
-    ('JEUDI :', 40, 1290, ['Moi qui pensais que [croyance]…', 'avant de devenir [métier].']),
-    ('VENDREDI :', 34, 1475, ['Chaque [période] sans [action],', 'c’est [conséquence]. Fais le calcul.']),
+DAYS = [      # week of 2026-12-07 — generic fill-in templates (any métier), inspired by her Notion Hook library categories
+    ('LUNDI :', 46, 770, ['La règle n°1 que j’applique avant', 'chaque [action importante].']),
+    ('MARDI :', 46, 945, ['Ce que les gens croient que je fais', 'en tant que [métier] vs la réalité.']),
+    ('MERCREDI :', 34, 1110, ['Comment [prénom] est passée', 'de [avant] à [après].']),
+    ('JEUDI :', 40, 1290, ['Une opinion impopulaire sur [sujet]', 'que j’assume complètement.']),
+    ('VENDREDI :', 34, 1475, ['Une journée dans ma vie de [métier],', 'sans filtre.']),
 ]
 
 
