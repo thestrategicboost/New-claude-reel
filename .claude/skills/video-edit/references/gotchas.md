@@ -100,3 +100,4 @@
 - B-ROLLS FORBIDDEN (26 Nov, her ask): from Drive « PHOTOS VRAC STORYTELLING », NEVER use the hike clip with the thing on her head (IMG_5348) nor the gym/locker-room clips (1e971ad6…, IMG_3997, 77f1191b…). Blazer phone (IMG_7869) and blue door (IMG_1625) were used and kept.
 - DARKEN (26 Nov): on « Les prompts » 9-12 she asked to darken the B-roll so the white pills stand out (build_var.py <n> 0.32 = black layer 32 %). For white text reels on bright B-rolls, darken ~0.3.
 - TRANSITION reel (2 Dec): keep the CapCut transition thumbnails (assets/tiles = real CapCut tiles, NOT her frames). She asked for face retouch on it: used --strength=1.3 on the face-protected lilac (between invisible 1.0 and too-strong 1.8).
+- NEW CONTAINER (7 Dec): HyperFrames npx install fails silently unless ~/.npmrc has « onnxruntime-node-install-cuda=skip » (onnxruntime tries to download CUDA, blocked). Also re-run setup.py + pip install "opencv-python-headless<5".

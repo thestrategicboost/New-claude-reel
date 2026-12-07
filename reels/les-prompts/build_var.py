@@ -7,7 +7,7 @@ removed by inpaint.py (work/clean.mp4) and rewritten here, same place, whole vid
 import sys
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 SHADE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0   # darken the B-roll (her ask 26 Nov on 9-12: the white text did not stand out)
-DUR, DARK = 7.59, '#523301'
+DUR, DARK = (6.9 if N >= 13 else 7.59), '#523301'   # from v13: 6-7 s max (her ask, 7 Dec)
 html = f'''<!doctype html>
 <html lang="fr" data-resolution="portrait"><head><meta charset="UTF-8" /><meta name="viewport" content="width=1080, height=1920" />
 <link rel="stylesheet" href="assets/fonts/fonts.css" /><script src="assets/vendor/gsap.min.js"></script>
