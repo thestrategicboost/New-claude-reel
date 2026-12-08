@@ -1,17 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { mettreAJourInstagram } from "@/app/(board)/actions";
 import { dateHeure } from "@/lib/format";
 import { IcoRefresh } from "./Icons";
 
 // Affiche la date de dernière mise à jour + bouton « Mettre à jour ».
-// Étape 1 : le bouton est une simulation. Il lancera la vraie collecte à l'étape 2.
-export default function MiseAJour({ date }: { date: string }) {
-  const [etat, setEtat] = useState<"repos" | "encours" | "info">("repos");
+// Sur les modules branchés à Instagram, le bouton relit les vrais chiffres.
+// Sur les modules encore en données d'exemple, il l'explique simplement.
+export default function MiseAJour({ date, reel = false }: { date: string; reel?: boolean }) {
+  const [enCours, demarrer] = useTransition();
+  const [msg, setMsg] = useState<string | null>(null);
 
   function lancer() {
-    setEtat("encours");
-    setTimeout(() => setEtat("info"), 1200);
+    setMsg(null);
+    demarrer(async () => {
+      if (reel) {
+        await mettreAJourInstagram();
+        setMsg("C'est à jour.");
+      } else {
+        await new Promise((r) => setTimeout(r, 800));
+        setMsg("Ce module utilise encore des données d'exemple. Il sera branché à une prochaine étape.");
+      }
+    });
   }
 
   return (
@@ -19,14 +30,12 @@ export default function MiseAJour({ date }: { date: string }) {
       <div className="maj">
         <span className="point" aria-hidden />
         <span>Mis à jour le {dateHeure(date)}</span>
-        <button className="btn btn-sombre btn-s" onClick={lancer} disabled={etat === "encours"}>
+        <button className="btn btn-sombre btn-s" onClick={lancer} disabled={enCours}>
           <IcoRefresh className="" />
-          {etat === "encours" ? "Mise à jour…" : "Mettre à jour"}
+          {enCours ? "Mise à jour…" : "Mettre à jour"}
         </button>
       </div>
-      {etat === "info" && (
-        <div className="maj-msg">Données d'exemple : la vraie mise à jour arrive à l'étape 2.</div>
-      )}
+      {msg && !enCours && <div className="maj-msg">{msg}</div>}
     </div>
   );
 }

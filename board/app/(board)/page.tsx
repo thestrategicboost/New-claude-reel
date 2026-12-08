@@ -1,13 +1,20 @@
 import Link from "next/link";
-import PageHead, { BandeauExemple } from "@/components/PageHead";
+import PageHead, { BandeauStats } from "@/components/PageHead";
 import Thumb from "@/components/Thumb";
 import BarChart from "@/components/BarChart";
-import { ABONNES_PAR_JOUR, DERNIERE_MAJ, MES_REELS, PROFIL, REELS_WINNERS, ratioNormale } from "@/lib/sample-data";
+import { REELS_WINNERS, ratioNormale } from "@/lib/sample-data";
+import { getStats } from "@/lib/stats";
 import { compact, dateCourte, entier, ratioTexte } from "@/lib/format";
 
-export default function VueEnsemble() {
-  const top = [...MES_REELS].sort((a, b) => b.vues - a.vues);
+export const dynamic = "force-dynamic";
+
+export default async function VueEnsemble() {
+  const stats = await getStats();
+  const il30j = Date.now() - 30 * 86400_000;
+  const recents = stats.reels.filter((r) => new Date(r.date).getTime() >= il30j);
+  const top = recents.length >= 4 ? recents : stats.reels;
   const meilleur = top[0];
+  const auJour = new Date(stats.majLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
   const winners = [...REELS_WINNERS].sort((a, b) => ratioNormale(b) - ratioNormale(a)).slice(0, 4);
 
   return (
@@ -16,36 +23,39 @@ export default function VueEnsemble() {
         eyebrow="Vue d'ensemble"
         titre="Bonjour Maé"
         accent="on avance ensemble"
-        sous={`${entier(PROFIL.vuesCumulees30j)} vues sur tes ${PROFIL.reels30j} derniers Reels et ${entier(PROFIL.nouveauxAbonnes30j)} nouvelles abonnées en 30 jours.`}
-        maj={DERNIERE_MAJ.statistiques}
+        sous={`${entier(stats.vues30j)} vues et ${entier(stats.nouveauxAbonnes30j)} nouvelles abonnées sur les 30 derniers jours.`}
+        maj={stats.majLe}
+        majReel={stats.source === "instagram"}
       />
-      <BandeauExemple />
+      <BandeauStats source={stats.source} erreur={stats.erreur} />
 
       <section className="grid g-4">
         <div className="tile tile-sable">
           <span className="tile-deco" />
           <span className="tile-label">Abonnées</span>
-          <span className="tile-valeur">{entier(PROFIL.abonnes)}</span>
-          <span className="tile-detail">au 8 déc.</span>
+          <span className="tile-valeur">{entier(stats.profil.abonnes)}</span>
+          <span className="tile-detail">au {auJour}</span>
         </div>
         <div className="tile tile-greige">
           <span className="tile-deco" />
-          <span className="tile-label">Vues cumulées sur tes Reels</span>
-          <span className="tile-valeur">{compact(PROFIL.vuesCumulees30j)}</span>
-          <span className="tile-detail">{PROFIL.reels30j} Reels sur 30 jours</span>
+          <span className="tile-label">Vues sur 30 jours</span>
+          <span className="tile-valeur">{compact(stats.vues30j)}</span>
+          <span className="tile-detail">{stats.reels30j} Reels publiés sur la période</span>
         </div>
         <div className="tile tile-caramel">
           <span className="tile-deco" />
           <span className="tile-label">Nouvelles abonnées</span>
-          <span className="tile-valeur">+{entier(PROFIL.nouveauxAbonnes30j)}</span>
+          <span className="tile-valeur">+{entier(stats.nouveauxAbonnes30j)}</span>
           <span className="tile-detail">sur 30 jours</span>
         </div>
         <div className="tile tile-or">
           <span className="tile-label">Ton meilleur Reel</span>
-          <span className="tile-valeur">{compact(meilleur.vues)}</span>
-          <span className="tile-detail" style={{ color: "var(--texte-doux)" }}>
-            « {meilleur.titre} » · {dateCourte(meilleur.date)}
-          </span>
+          <span className="tile-valeur">{meilleur ? compact(meilleur.vues) : "–"}</span>
+          {meilleur && (
+            <span className="tile-detail" style={{ color: "var(--texte-doux)" }}>
+              « {meilleur.titre} » · {dateCourte(meilleur.date)}
+            </span>
+          )}
         </div>
       </section>
 
@@ -54,17 +64,26 @@ export default function VueEnsemble() {
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 16 }}>
             <div>
               <div className="card-titre">Tes Reels qui marchent le mieux</div>
-              <div className="card-sous">Classés par vues, 30 derniers jours</div>
+              <div className="card-sous">Classés par vues{top === recents ? ", 30 derniers jours" : ""}</div>
             </div>
             <Link href="/statistiques" className="btn btn-ligne btn-s">Tous mes Reels →</Link>
           </div>
           <div className="reel-row quatre">
             {top.slice(0, 4).map((r) => (
               <div className="reel" key={r.id}>
-                <Thumb vues={r.vues} teinte={r.teinte} badge={`${r.restent3s} % restent`} />
+                <Thumb
+                  vues={r.vues}
+                  teinte={r.teinte}
+                  src={r.miniature}
+                  lien={r.permalink}
+                  badge={r.restent3s !== null ? `${r.restent3s} % restent` : r.foisNormale >= 1.5 ? `${Math.round(r.foisNormale * 10) / 10}× ta normale` : undefined}
+                />
                 <div>
-                  <div className="reel-titre">{r.format}</div>
-                  <div className="reel-meta">{dateCourte(r.date)} · regardé {r.dureeMoyenne.toLocaleString("fr-FR")} s</div>
+                  <div className="reel-titre">{r.titre}</div>
+                  <div className="reel-meta">
+                    {dateCourte(r.date)}
+                    {r.dureeMoyenne !== null && ` · regardé ${r.dureeMoyenne.toLocaleString("fr-FR")}\u00a0s`}
+                  </div>
                 </div>
               </div>
             ))}
@@ -75,7 +94,7 @@ export default function VueEnsemble() {
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 16 }}>
             <div>
               <div className="card-titre">Ce qui cartonne chez tes concurrentes</div>
-              <div className="card-sous">Classé par écart à leur normale, pas par vues brutes</div>
+              <div className="card-sous">Exemples pour l'instant · la vraie veille arrive à l'étape 3</div>
             </div>
             <Link href="/reels-winners" className="btn btn-ligne btn-s">Tous les winners →</Link>
           </div>
@@ -101,18 +120,35 @@ export default function VueEnsemble() {
               <div className="card-sous">30 derniers jours · le meilleur jour en or</div>
             </div>
           </div>
-          <BarChart data={ABONNES_PAR_JOUR} />
+          {stats.abonnesParJour.length ? (
+            <BarChart data={stats.abonnesParJour} />
+          ) : (
+            <p className="muted" style={{ fontSize: 13 }}>Instagram n'a pas encore renvoyé ce chiffre. Il apparaîtra à la prochaine mise à jour.</p>
+          )}
         </div>
-        <div className="prochain-test">
-          <div className="eyebrow">Ton prochain test</div>
-          <h3>Reprends le sujet « vues qui stagnent » en duel avec ton clone.</h3>
-          <p>
-            Tes duels gardent 71 % des gens après 3 secondes, contre 44 % pour ce sujet filmé face caméra. Même sujet,
-            meilleur format : c'est le test le plus rentable de ta semaine.
-          </p>
-          <Link href="/studio" className="btn btn-or btn-s" style={{ marginTop: 18 }}>Ouvrir dans le Studio</Link>
-        </div>
+        <ProchainTest stats={stats} />
       </section>
     </>
+  );
+}
+
+function ProchainTest({ stats }: { stats: Awaited<ReturnType<typeof getStats>> }) {
+  const champion = [...stats.reels].sort((a, b) => b.foisNormale - a.foisNormale)[0];
+  return (
+    <div className="prochain-test">
+      <div className="eyebrow">Ton prochain test</div>
+      {champion ? (
+        <>
+          <h3>Refais l'angle de « {champion.titre} » avec une nouvelle accroche.</h3>
+          <p>
+            Ce Reel a fait {champion.foisNormale.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois tes vues habituelles. Le sujet a
+            prouvé qu'il plaît : garde le fond, change la première phrase et le format, par exemple en duel avec ton clone.
+          </p>
+        </>
+      ) : (
+        <h3>Publie ton prochain Reel, je te dirai quoi tester ensuite.</h3>
+      )}
+      <Link href="/studio" className="btn btn-or btn-s" style={{ marginTop: 18 }}>Ouvrir dans le Studio</Link>
+    </div>
   );
 }

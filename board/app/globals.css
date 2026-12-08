@@ -713,3 +713,14 @@ details.pourquoi p { margin: 8px 0 0; font-size: 12.5px; color: var(--texte-doux
 @media (max-width: 560px) {
   .reel-row.quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Étape 2 : vraies miniatures Instagram */
+.thumb > .thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+a.thumb { text-decoration: none; }
