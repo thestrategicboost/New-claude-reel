@@ -199,7 +199,10 @@ export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok:
     if (!r.fini) return { ok: false, message: "Une veille est déjà en cours. Les résultats arrivent dans quelques minutes." };
   }
 
-  if (par === "bouton") {
+  const comptesAvant = await comptesSuivis(uid);
+  // Le délai de 6 h ne s'applique pas quand des normales doivent être recalculées (correction).
+  const aCorriger = comptesAvant.some((c) => c.mediane_vues !== null && (!c.mediane_calculee_le || c.mediane_calculee_le < RECALCUL_DEPUIS));
+  if (par === "bouton" && !aCorriger) {
     const [derniere] = await lire<Journal>("mises_a_jour", {
       utilisatrice_id: `eq.${uid}`,
       module: `eq.${MODULE}`,
@@ -215,7 +218,7 @@ export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok:
     }
   }
 
-  const comptes = await comptesSuivis(uid);
+  const comptes = comptesAvant;
   if (comptes.length === 0) return { ok: false, message: "Aucun compte suivi." };
 
   // Première lecture d'un compte : 30 Reels pour une vraie normale. Ensuite, 6 suffisent.
