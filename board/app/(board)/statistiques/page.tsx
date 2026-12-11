@@ -9,6 +9,7 @@ import { compact, dateCourte, entier } from "@/lib/format";
 
 export const metadata = { title: "Mes statistiques · Board TSB" };
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // la première lecture de tous tes Reels peut prendre quelques secondes
 
 export default async function Statistiques({ searchParams }: { searchParams: Promise<{ vue?: string; type?: string }> }) {
   const { vue, type } = await searchParams;
@@ -37,14 +38,15 @@ export default async function Statistiques({ searchParams }: { searchParams: Pro
 }
 
 function MesReels({ stats, type }: { stats: Stats; type: "tous" | "essai" | "classique" }) {
-  const reels = stats.reels.filter((r) => (type === "tous" ? true : type === "essai" ? r.essai : !r.essai));
+  const tous = stats.reels.filter((r) => (type === "tous" ? true : type === "essai" ? r.essai : !r.essai));
+  const reels = tous.slice(0, 60);
   const { essais } = stats;
-  const totalVues = reels.reduce((s, r) => s + r.vues, 0);
-  const avecRetention = reels.filter((r) => r.restent3s !== null);
+  const totalVues = tous.reduce((s, r) => s + r.vues, 0);
+  const avecRetention = tous.filter((r) => r.restent3s !== null);
   const moyRestent = avecRetention.length
     ? Math.round(avecRetention.reduce((s, r) => s + (r.restent3s ?? 0), 0) / avecRetention.length)
     : null;
-  const durees = reels.map((r) => r.dureeMoyenne).filter((d): d is number => d !== null).sort((a, b) => a - b);
+  const durees = tous.map((r) => r.dureeMoyenne).filter((d): d is number => d !== null).sort((a, b) => a - b);
   const medDuree = durees.length ? durees[Math.floor(durees.length / 2)] : null;
 
   return (
@@ -54,7 +56,7 @@ function MesReels({ stats, type }: { stats: Stats; type: "tous" | "essai" | "cla
           <span className="tile-deco" />
           <span className="tile-label">Vues cumulées</span>
           <span className="tile-valeur">{entier(totalVues)}</span>
-          <span className="tile-detail">sur tes {reels.length} derniers Reels</span>
+          <span className="tile-detail">sur tes {tous.length} Reels</span>
         </div>
         <div className="tile tile-greige">
           <span className="tile-deco" />
@@ -108,6 +110,9 @@ function MesReels({ stats, type }: { stats: Stats; type: "tous" | "essai" | "cla
 
       <div className="section-head">
         <h2 className="section-title">Tes Reels, du plus vu au moins vu</h2>
+        {tous.length > reels.length && (
+          <span className="muted" style={{ fontSize: 12 }}>Les {reels.length} plus vus sur {tous.length}</span>
+        )}
         {moyRestent !== null && (
           <span className="muted" style={{ fontSize: 12 }}>
             <span className="pill pill-or">70 % et plus</span>&nbsp; restent après 3 s = très bonne accroche

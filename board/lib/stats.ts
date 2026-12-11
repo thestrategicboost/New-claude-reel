@@ -43,7 +43,7 @@ export type Stats = {
   essais: { nb: number; medianeVues: number; medianeClassiques: number; meilleur?: Reel };
 };
 
-const lireEnCache = unstable_cache(lireInstagram, ["instagram-v2"], { revalidate: 86400, tags: [TAG_INSTAGRAM] });
+const lireEnCache = unstable_cache(lireInstagram, ["instagram-v3"], { revalidate: 86400, tags: [TAG_INSTAGRAM] });
 
 export async function getStats(): Promise<Stats> {
   if (!process.env.META_ACCESS_TOKEN) return exemple();

@@ -7,6 +7,7 @@ import { getStats } from "@/lib/stats";
 import { compact, dateCourte, entier, ratioTexte } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // la première lecture de tous tes Reels peut prendre quelques secondes
 
 export default async function VueEnsemble() {
   const stats = await getStats();
