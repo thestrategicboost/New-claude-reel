@@ -22,8 +22,8 @@ const PLAFOND_PREMIERE_FOIS = 2;
 const PLAFOND_ENSUITE = 1;
 const ECART_MIN_HEURES = 6; // pas deux veilles lancées à la main trop rapprochées
 // Les comptes dont la normale a été calculée avant cette date sont relus en grand une fois
-// (correction du compteur de vues du 11 décembre).
-const RECALCUL_DEPUIS = "2026-12-11T14:45:00Z";
+// (corrections du calcul de la normale du 11 décembre).
+const RECALCUL_DEPUIS = "2026-12-11T14:55:00Z";
 const SEUIL_WINNER = 2; // à partir de 2× sa normale, le Reel est analysé
 const ANALYSES_PAR_VEILLE = 18; // Groq gratuit : 20 requêtes par minute
 const MINIATURES_PAR_VEILLE = 80;
@@ -202,7 +202,13 @@ export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok:
   const comptesAvant = await comptesSuivis(uid);
   // Le délai de 6 h ne s'applique pas quand des normales doivent être recalculées (correction).
   const aCorriger = comptesAvant.some((c) => c.mediane_vues !== null && (!c.mediane_calculee_le || c.mediane_calculee_le < RECALCUL_DEPUIS));
-  if (par === "bouton" && !aCorriger) {
+  let recalcule = false;
+  if (aCorriger) {
+    // Correction du calcul : on recalcule les normales avec les Reels déjà enregistrés, sans rien relire chez Apify.
+    await recalculer(comptesAvant.filter((c) => c.mediane_vues !== null), comptesAvant);
+    recalcule = true;
+  }
+  if (par === "bouton") {
     const [derniere] = await lire<Journal>("mises_a_jour", {
       utilisatrice_id: `eq.${uid}`,
       module: `eq.${MODULE}`,
@@ -211,6 +217,7 @@ export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok:
       limit: 1,
     });
     if (derniere && Date.now() - new Date(derniere.debut).getTime() < ECART_MIN_HEURES * 3_600_000) {
+      if (recalcule) return { ok: true, message: "Les normales sont recalculées. Recharge la page pour voir les nouveaux écarts." };
       return {
         ok: false,
         message: `La dernière veille date de moins de ${ECART_MIN_HEURES} h. Les comptes n'ont presque rien publié depuis, j'économise ton crédit Apify.`,
@@ -218,7 +225,7 @@ export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok:
     }
   }
 
-  const comptes = comptesAvant;
+  const comptes = recalcule ? await comptesSuivis(uid) : comptesAvant;
   if (comptes.length === 0) return { ok: false, message: "Aucun compte suivi." };
 
   // Première lecture d'un compte : 30 Reels pour une vraie normale. Ensuite, 6 suffisent.
@@ -355,28 +362,9 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
   const uniques = [...new Map(lignes.map((l) => [l.shortcode, l])).values()];
   await upsert("reels_concurrentes", uniques, "shortcode");
 
-  // 2b. Normale de chaque compte = médiane des vues de ses 30 derniers Reels
-  //     (sans ceux de moins de 2 jours, qui n'ont pas encore fini de tourner)
-  const tous = await lire<ReelBase>("reels_concurrentes", {
-    select: "id,concurrente_id,shortcode,publie_le,vues,miniature_url,transcription,analyse_le,ratio_normale",
-    concurrente_id: `in.(${comptes.map((c) => c.id).join(",")})`,
-    order: "publie_le.desc",
-    limit: 5000,
-  });
-  const ilYa2j = Date.now() - 2 * 86_400_000;
-  const ratios: { shortcode: string; concurrente_id: string; ratio_normale: number | null }[] = [];
+  // 2b. Normale de chaque compte lu dans ce lot
   const dansLeLot = new Set(uniques.map((l) => l.concurrente_id));
-  for (const c of comptes.filter((x) => dansLeLot.has(x.id))) {
-    const siens = tous.filter((r) => r.concurrente_id === c.id && r.vues != null);
-    const base = siens.filter((r) => r.publie_le && new Date(r.publie_le).getTime() < ilYa2j).slice(0, 30);
-    const med = mediane((base.length >= 5 ? base : siens.slice(0, 30)).map((r) => r.vues!));
-    if (!med) continue;
-    await modifier("concurrentes", { id: `eq.${c.id}` }, { mediane_vues: Math.round(med), mediane_calculee_le: new Date().toISOString() });
-    // Un Reel sans vues lisibles perd son ancien écart, pour ne pas garder un chiffre faux.
-    for (const r of tous.filter((x) => x.concurrente_id === c.id && x.vues == null)) ratios.push({ shortcode: r.shortcode, concurrente_id: c.id, ratio_normale: null });
-    for (const r of siens) ratios.push({ shortcode: r.shortcode, concurrente_id: c.id, ratio_normale: Math.round((r.vues! / med) * 100) / 100 });
-  }
-  await upsert("reels_concurrentes", ratios, "shortcode");
+  const { tous, ratios } = await recalculer(comptes.filter((x) => dansLeLot.has(x.id)), comptes);
   const ratioDe = new Map(ratios.map((r) => [r.shortcode, r.ratio_normale]));
 
   // 2c. Couvertures : copiées dans Supabase, car les liens Instagram expirent
@@ -445,6 +433,43 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
   if (sansVues) morceaux.push(`${sansVues} Reels sans nombre de vues lisible, ignorés`);
   if (enErreur.length) morceaux.push(`comptes illisibles : ${enErreur.join(", ")}`);
   return morceaux.join(" · ");
+}
+
+/**
+ * Normale d'un compte = médiane des vues de ses 30 derniers Reels (sans ceux de moins de 2 jours).
+ * Les Reels d'essai, montrés seulement à des non abonnés, font souvent très peu de vues :
+ * on écarte les Reels sous 10 % d'un « bon Reel » du compte (80e percentile), pour ne pas écraser la normale.
+ */
+export function normale(vues: number[]): number | null {
+  const v = vues.filter((x) => Number.isFinite(x) && x > 0);
+  if (v.length === 0) return null;
+  const tries = [...v].sort((a, b) => a - b);
+  const bonReel = tries[Math.min(tries.length - 1, Math.floor(tries.length * 0.8))];
+  const gardes = v.filter((x) => x >= bonReel * 0.1);
+  return mediane(gardes.length >= 3 ? gardes : v);
+}
+
+async function recalculer(aCalculer: Concurrente[], comptes: Concurrente[]) {
+  const tous = await lire<ReelBase>("reels_concurrentes", {
+    select: "id,concurrente_id,shortcode,publie_le,vues,miniature_url,transcription,analyse_le,ratio_normale",
+    concurrente_id: `in.(${comptes.map((c) => c.id).join(",")})`,
+    order: "publie_le.desc",
+    limit: 5000,
+  });
+  const ilYa2j = Date.now() - 2 * 86_400_000;
+  const ratios: { shortcode: string; concurrente_id: string; ratio_normale: number | null }[] = [];
+  for (const c of aCalculer) {
+    const siens = tous.filter((r) => r.concurrente_id === c.id && r.vues != null);
+    const base = siens.filter((r) => r.publie_le && new Date(r.publie_le).getTime() < ilYa2j).slice(0, 30);
+    const med = normale((base.length >= 5 ? base : siens.slice(0, 30)).map((r) => r.vues!));
+    if (!med) continue;
+    await modifier("concurrentes", { id: `eq.${c.id}` }, { mediane_vues: Math.round(med), mediane_calculee_le: new Date().toISOString() });
+    // Un Reel sans vues lisibles perd son ancien écart, pour ne pas garder un chiffre faux.
+    for (const r of tous.filter((x) => x.concurrente_id === c.id && x.vues == null)) ratios.push({ shortcode: r.shortcode, concurrente_id: c.id, ratio_normale: null });
+    for (const r of siens) ratios.push({ shortcode: r.shortcode, concurrente_id: c.id, ratio_normale: Math.round((r.vues! / med) * 100) / 100 });
+  }
+  await upsert("reels_concurrentes", ratios, "shortcode");
+  return { tous, ratios };
 }
 
 async function parPaquets<T>(liste: T[], n: number, f: (x: T) => Promise<void>): Promise<void> {
@@ -546,6 +571,11 @@ function arrondi(r: number): string {
   return r >= 10 ? String(Math.round(r)) : r.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 }
 
+function phraseEcart(ratio: number, compte: string): string {
+  if (ratio < 1.5) return `Ce Reel a fait à peu près les vues habituelles de @${compte}.`;
+  return `Ce Reel a fait ${arrondi(ratio)} fois plus de vues que la normale de @${compte}, donc il a touché bien plus de monde que ses abonnées habituelles.`;
+}
+
 export function analyser(p: {
   hook: string;
   legende: string;
@@ -560,9 +590,6 @@ export function analyser(p: {
   const h = p.hook.toLowerCase();
   const phrases: string[] = [];
 
-  phrases.push(
-    `Ce Reel a fait ${arrondi(p.ratio)} fois plus de vues que la normale de @${p.compte}, donc il a touché bien plus de monde que ses abonnées habituelles.`,
-  );
 
   if (!p.hook) phrases.push("Il n'y a pas de parole au début : tout passe par l'image et le texte à l'écran.");
   else if (/\?/.test(p.hook)) phrases.push("Le hook pose une question, alors on reste pour entendre la réponse.");
@@ -637,7 +664,9 @@ function versWinner(r: LigneWinner, i: number): Winner {
     hookFr: r.hook_fr ?? undefined,
     format: (r.format as FormatVeille) ?? devinerFormat(r.hook ?? "", r.legende ?? ""),
     duree: r.duree_s,
-    pourquoi: r.pourquoi ?? "L'analyse de ce Reel sera faite à la prochaine veille.",
+    pourquoi: r.pourquoi
+      ? `${phraseEcart(r.ratio_normale ?? 0, r.concurrentes.username)} ${r.pourquoi.replace(/^Ce Reel a fait .*? habituelles\. /, "")}`
+      : "L'analyse de ce Reel sera faite à la prochaine veille.",
     miniature: estImageStockee(r.miniature_url) ? r.miniature_url! : undefined,
     url: r.url ?? undefined,
     teinte: i % 6,
