@@ -7,6 +7,8 @@ export default function PageHead({
   sous,
   maj,
   majReel,
+  majVeille,
+  majLibelle,
 }: {
   eyebrow: string;
   titre: string;
@@ -14,6 +16,8 @@ export default function PageHead({
   sous?: string;
   maj?: string;
   majReel?: boolean;
+  majVeille?: boolean;
+  majLibelle?: string;
 }) {
   return (
     <header className="page-head">
@@ -25,7 +29,7 @@ export default function PageHead({
         </h1>
         {sous && <p className="page-sub">{sous}</p>}
       </div>
-      {maj && <MiseAJour date={maj} reel={majReel} />}
+      {(maj || majVeille) && <MiseAJour date={maj} reel={majReel} veille={majVeille} libelle={majLibelle} />}
     </header>
   );
 }

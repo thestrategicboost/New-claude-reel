@@ -8,3 +8,13 @@ import { TAG_INSTAGRAM } from "@/lib/stats";
 export async function mettreAJourInstagram() {
   updateTag(TAG_INSTAGRAM);
 }
+
+// Bouton « Lancer la veille » de la page Reels winners.
+export async function lancerVeilleBouton(): Promise<{ ok: boolean; message: string }> {
+  const { lancerVeille } = await import("@/lib/veille");
+  try {
+    return await lancerVeille("bouton");
+  } catch (e) {
+    return { ok: false, message: `La veille n'a pas pu être lancée. Raison : ${(e as Error).message}` };
+  }
+}

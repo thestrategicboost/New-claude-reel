@@ -12,11 +12,18 @@ import {
   type IdeeStudio,
 } from "@/lib/sample-data";
 
-export default function Studio({ refaire }: { refaire?: string }) {
-  const winner = REELS_WINNERS.find((w) => w.id === refaire);
+export default function Studio({
+  refaire,
+  modele,
+}: {
+  refaire?: string;
+  modele?: { compte: string; hook: string; format: string; pourquoi: string };
+}) {
+  const exemple = REELS_WINNERS.find((w) => w.id === refaire);
+  const winner = modele ?? (exemple ? { compte: exemple.compte, hook: exemple.hookFr ?? exemple.hook, format: exemple.format, pourquoi: exemple.pourquoi } : undefined);
   const [idee, setIdee] = useState(
     winner
-      ? `Refaire le Reel de @${winner.compte} : « ${winner.hookFr ?? winner.hook} » (${winner.format}), adapté à ma cible.`
+      ? `Refaire le Reel de @${winner.compte} : « ${winner.hook} » (${winner.format}), adapté à ma cible.`
       : "",
   );
   const [etape, setEtape] = useState<EtapeStudio>("Idée");

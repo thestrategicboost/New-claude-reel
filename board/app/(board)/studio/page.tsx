@@ -1,10 +1,12 @@
 import PageHead from "@/components/PageHead";
 import Studio from "./Studio";
+import { lireWinner } from "@/lib/veille";
 
 export const metadata = { title: "Studio de création · Board TSB" };
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ refaire?: string }> }) {
   const { refaire } = await searchParams;
+  const modele = refaire ? await lireWinner(refaire) : null;
   return (
     <>
       <PageHead
@@ -17,7 +19,10 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         <span aria-hidden>✦</span>
         Exemple de démonstration : la vraie rédaction avec Claude arrive à l'étape 4.
       </div>
-      <Studio refaire={refaire} />
+      <Studio
+        refaire={refaire}
+        modele={modele ? { compte: modele.compte, hook: modele.hookFr ?? modele.hook, format: modele.format, pourquoi: modele.pourquoi } : undefined}
+      />
     </>
   );
 }

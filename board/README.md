@@ -13,7 +13,7 @@ Tableau de bord Instagram privé de The Strategic Boost.
 ## Avancement
 - [x] Étape 1 : structure et design avec données d'exemple (`lib/sample-data.ts`)
 - [x] Étape 2 : vraies statistiques (API Instagram, `lib/instagram.ts` + `lib/stats.ts`, mises en mémoire 24 h)
-- [ ] Étape 3 : veille des concurrentes (Apify + transcription Groq)
+- [x] Étape 3 : veille des concurrentes (Apify + transcription Groq), tous les 2 jours
 - [ ] Étape 4 : Studio avec l'API Claude
 - [ ] Étape 5 : Ma semaine connectée
 

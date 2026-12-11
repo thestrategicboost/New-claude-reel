@@ -4,19 +4,26 @@ import Thumb from "@/components/Thumb";
 import BarChart from "@/components/BarChart";
 import { REELS_WINNERS, ratioNormale } from "@/lib/sample-data";
 import { getStats } from "@/lib/stats";
+import { lireVeille } from "@/lib/veille";
 import { compact, dateCourte, entier, ratioTexte } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // la première lecture de tous tes Reels peut prendre quelques secondes
 
 export default async function VueEnsemble() {
-  const stats = await getStats();
+  const [stats, veille] = await Promise.all([getStats(), lireVeille()]);
   const il30j = Date.now() - 30 * 86400_000;
   const recents = stats.reels.filter((r) => new Date(r.date).getTime() >= il30j);
   const top = recents.length >= 4 ? recents : stats.reels;
   const meilleur = top[0];
   const auJour = new Date(stats.majLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
-  const winners = [...REELS_WINNERS].sort((a, b) => ratioNormale(b) - ratioNormale(a)).slice(0, 4);
+  const winners =
+    veille.source === "veille"
+      ? veille.winners.slice(0, 4)
+      : [...REELS_WINNERS]
+          .sort((a, b) => ratioNormale(b) - ratioNormale(a))
+          .slice(0, 4)
+          .map((w) => ({ ...w, ratio: ratioNormale(w), miniature: undefined, url: undefined }));
 
   return (
     <>
@@ -95,14 +102,18 @@ export default async function VueEnsemble() {
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 16 }}>
             <div>
               <div className="card-titre">Ce qui cartonne chez tes concurrentes</div>
-              <div className="card-sous">Exemples pour l'instant · la vraie veille arrive à l'étape 3</div>
+              <div className="card-sous">
+                {veille.source === "veille"
+                  ? `Les plus gros écarts à leur normale · 45 derniers jours`
+                  : `Exemples pour l'instant · ${veille.raison ?? ""}`}
+              </div>
             </div>
             <Link href="/reels-winners" className="btn btn-ligne btn-s">Tous les winners →</Link>
           </div>
           <div className="reel-row quatre">
             {winners.map((w) => (
               <div className="reel" key={w.id}>
-                <Thumb vues={w.vues} teinte={w.teinte} badge={ratioTexte(ratioNormale(w))} badgeOr />
+                <Thumb vues={w.vues} teinte={w.teinte} badge={ratioTexte(w.ratio)} badgeOr src={w.miniature} lien={w.url} />
                 <div>
                   <div className="reel-titre">{w.hookFr ?? w.hook}</div>
                   <div className="reel-meta">@{w.compte} · {dateCourte(w.date)}</div>
