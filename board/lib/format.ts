@@ -2,7 +2,7 @@ export function compact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M`;
   if (n >= 10_000) return `${Math.round(n / 1000).toLocaleString("fr-FR")} k`;
   if (n >= 1_000) return `${(n / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} k`;
-  return n.toLocaleString("fr-FR");
+  return Math.round(n).toLocaleString("fr-FR");
 }
 
 export function entier(n: number): string {
