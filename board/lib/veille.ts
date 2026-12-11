@@ -144,7 +144,7 @@ async function comptesSuivis(uid: string): Promise<Concurrente[]> {
 async function apify<T>(chemin: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${APIFY}${chemin}`, {
     ...init,
-    headers: { Authorization: `Bearer ${process.env.APIFY_TOKEN}`, "Content-Type": "application/json", ...init.headers },
+    headers: { Authorization: `Bearer ${process.env.APIFY_TOKEN?.trim()}`, "Content-Type": "application/json", ...init.headers },
     cache: "no-store",
   });
   if (!res.ok) {
@@ -443,7 +443,7 @@ async function transcrire(videoUrl: string): Promise<{ hook: string; texte: stri
     for (let essai = 0; essai < 2; essai++) {
       const res = await fetch(`${GROQ}/audio/transcriptions`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+        headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY?.trim()}` },
         body: corps,
         cache: "no-store",
       });

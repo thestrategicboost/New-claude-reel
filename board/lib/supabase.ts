@@ -4,7 +4,7 @@ import "server-only";
 // La clé secrète vit dans les variables d'environnement de Vercel, jamais dans le code.
 
 const URL_BASE = process.env.SUPABASE_URL?.replace(/\/$/, "");
-const CLE = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+const CLE = (process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
 
 export function supabasePret(): boolean {
   return Boolean(URL_BASE && CLE);
