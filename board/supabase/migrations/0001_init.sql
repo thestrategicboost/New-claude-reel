@@ -193,3 +193,9 @@ alter table scripts enable row level security;
 alter table planning enable row level security;
 alter table mots_cles enable row level security;
 alter table mises_a_jour enable row level security;
+
+-- Accès serveur : seule la clé secrète (service_role), utilisée côté serveur
+-- par le Board, peut lire et écrire. Aucun accès public (anon).
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
