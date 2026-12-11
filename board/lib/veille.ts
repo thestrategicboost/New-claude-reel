@@ -21,6 +21,9 @@ const REELS_ENSUITE = 6; // ensuite, les derniers Reels suffisent (et on reste d
 const PLAFOND_PREMIERE_FOIS = 2;
 const PLAFOND_ENSUITE = 1;
 const ECART_MIN_HEURES = 6; // pas deux veilles lancées à la main trop rapprochées
+// Les comptes dont la normale a été calculée avant cette date sont relus en grand une fois
+// (correction du compteur de vues du 11 décembre).
+const RECALCUL_DEPUIS = "2026-12-11T14:45:00Z";
 const SEUIL_WINNER = 2; // à partir de 2× sa normale, le Reel est analysé
 const ANALYSES_PAR_VEILLE = 18; // Groq gratuit : 20 requêtes par minute
 const MINIATURES_PAR_VEILLE = 80;
@@ -168,6 +171,10 @@ function adresseBoard(): string {
 // 1. Lancer une veille
 // ---------------------------------------------------------------------------
 
+function aRelireEnGrand(c: Concurrente): boolean {
+  return c.mediane_vues === null || !c.mediane_calculee_le || c.mediane_calculee_le < RECALCUL_DEPUIS;
+}
+
 export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok: boolean; message: string }> {
   const pret = veillePrete();
   if (!pret.ok) return { ok: false, message: `Il manque des réglages dans Vercel : ${pret.manque.join(", ")}.` };
@@ -214,8 +221,8 @@ export async function lancerVeille(par: "automatique" | "bouton"): Promise<{ ok:
   // Première lecture d'un compte : 30 Reels pour une vraie normale. Ensuite, 6 suffisent.
   // Deux groupes, pour qu'un compte nouveau (ou illisible) ne fasse pas tout relire en grand.
   const groupes = [
-    { comptes: comptes.filter((c) => c.mediane_vues !== null), nb: REELS_ENSUITE },
-    { comptes: comptes.filter((c) => c.mediane_vues === null), nb: REELS_PREMIERE_FOIS },
+    { comptes: comptes.filter((c) => !aRelireEnGrand(c)), nb: REELS_ENSUITE },
+    { comptes: comptes.filter(aRelireEnGrand), nb: REELS_PREMIERE_FOIS },
   ].filter((g) => g.comptes.length > 0);
 
   const webhooks = Buffer.from(
@@ -306,6 +313,20 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
   const parNom = new Map(comptes.map((c) => [c.username.toLowerCase(), c]));
 
   const sansErreur = items.filter((it) => !it.error && it.shortCode);
+
+  // Instagram a deux compteurs : le nouveau (« lectures », celui affiché sur l'application)
+  // et un ancien, bien plus bas. Mélanger les deux fausse la normale.
+  // On n'utilise donc que le nouveau, et l'ancien seulement pour un compte qui n'a jamais le nouveau.
+  const nouveauCompteur = new Set(sansErreur.filter((it) => (it.videoPlayCount ?? 0) > 0).map((it) => proprio(it)));
+  let sansVues = 0;
+  const vuesDe = (it: ItemApify): number | null => {
+    const v = nouveauCompteur.has(proprio(it)) ? it.videoPlayCount : it.videoViewCount;
+    if (v == null || v <= 0) {
+      sansVues++;
+      return null;
+    }
+    return v;
+  };
   const enErreur = [...new Set(items.filter((it) => it.error).map((it) => proprio(it) ?? "?"))];
 
   // 2a. Enregistre les Reels (sans toucher aux hooks et analyses déjà faits)
@@ -318,7 +339,7 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
         shortcode: it.shortCode!,
         url: it.url ?? `https://www.instagram.com/reel/${it.shortCode}/`,
         publie_le: it.timestamp ?? null,
-        vues: it.videoPlayCount ?? it.videoViewCount ?? null,
+        vues: vuesDe(it),
         likes: it.likesCount != null && it.likesCount >= 0 ? it.likesCount : null,
         commentaires: it.commentsCount ?? null,
         duree_s: it.videoDuration != null ? Math.round(it.videoDuration * 10) / 10 : null,
@@ -340,7 +361,7 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
     limit: 5000,
   });
   const ilYa2j = Date.now() - 2 * 86_400_000;
-  const ratios: { shortcode: string; concurrente_id: string; ratio_normale: number }[] = [];
+  const ratios: { shortcode: string; concurrente_id: string; ratio_normale: number | null }[] = [];
   const dansLeLot = new Set(uniques.map((l) => l.concurrente_id));
   for (const c of comptes.filter((x) => dansLeLot.has(x.id))) {
     const siens = tous.filter((r) => r.concurrente_id === c.id && r.vues != null);
@@ -348,6 +369,8 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
     const med = mediane((base.length >= 5 ? base : siens.slice(0, 30)).map((r) => r.vues!));
     if (!med) continue;
     await modifier("concurrentes", { id: `eq.${c.id}` }, { mediane_vues: Math.round(med), mediane_calculee_le: new Date().toISOString() });
+    // Un Reel sans vues lisibles perd son ancien écart, pour ne pas garder un chiffre faux.
+    for (const r of tous.filter((x) => x.concurrente_id === c.id && x.vues == null)) ratios.push({ shortcode: r.shortcode, concurrente_id: c.id, ratio_normale: null });
     for (const r of siens) ratios.push({ shortcode: r.shortcode, concurrente_id: c.id, ratio_normale: Math.round((r.vues! / med) * 100) / 100 });
   }
   await upsert("reels_concurrentes", ratios, "shortcode");
@@ -416,6 +439,7 @@ async function enregistrer(items: ItemApify[]): Promise<string> {
   });
 
     const morceaux = [`${uniques.length} Reels lus sur ${dansLeLot.size} comptes`, `${analyses} analysés dont ${ecoutes} hooks écoutés`, `${images} couvertures copiées`];
+  if (sansVues) morceaux.push(`${sansVues} Reels sans nombre de vues lisible, ignorés`);
   if (enErreur.length) morceaux.push(`comptes illisibles : ${enErreur.join(", ")}`);
   return morceaux.join(" · ");
 }
@@ -507,7 +531,7 @@ export function devinerFormat(hook: string, legende: string): FormatVeille {
   const h = hook.toLowerCase();
   if (
     new RegExp(`^\\W*${NOMBRES}\\b`).test(h) ||
-    new RegExp(`\\b${NOMBRES} (choses|erreurs|signes|étapes|etapes|astuces|conseils|outils|raisons|phrases|règles|things|mistakes|signs|steps|tips|ways|tools|reasons|rules|habits)\\b`).test(h)
+    new RegExp(`\\b${NOMBRES} (choses|erreurs|signes|étapes|etapes|astuces|conseils|outils|raisons|phrases|règles|questions|idées|idees|leçons|secrets|façons|habitudes|ideas|lessons|secrets|questions|things|mistakes|signs|steps|tips|ways|tools|reasons|rules|habits)\\b`).test(h)
   )
     return "Liste numérotée";
   if (/\b(comment|how to|how i|voici comment|here's how|heres how|tuto|tutorial|step by step|étape par étape)\b/.test(t)) return "How-to";

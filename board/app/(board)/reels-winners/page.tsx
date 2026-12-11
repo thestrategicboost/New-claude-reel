@@ -46,6 +46,11 @@ export default async function ReelsWinners() {
       />
       {!reel && <BandeauExemple texte={`Exemples pour montrer le rendu. ${v.raison ?? ""}`} />}
       {reel && v.enCours && <BandeauExemple texte="Une nouvelle veille est en cours. Les résultats arrivent dans quelques minutes." />}
+      {v.dernierBilan && (
+        <p className="muted" style={{ fontSize: 12, margin: "0 0 14px" }}>
+          Dernière veille : {v.dernierBilan}
+        </p>
+      )}
       <Winners winners={reel ? v.winners : exemples()} comptes={comptes} reel={reel} />
     </>
   );
