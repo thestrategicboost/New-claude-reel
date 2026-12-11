@@ -26,6 +26,8 @@ export type Reel = {
   explication: string;
   bilan: "bon" | "moyen";
   teinte: number;
+  essai: boolean;
+  statsIncompletes: boolean;
 };
 
 export type Stats = {
@@ -38,9 +40,10 @@ export type Stats = {
   nouveauxAbonnes30j: number;
   vues30j: number;
   reels30j: number;
+  essais: { nb: number; medianeVues: number; medianeClassiques: number; meilleur?: Reel };
 };
 
-const lireEnCache = unstable_cache(lireInstagram, ["instagram-v1"], { revalidate: 86400, tags: [TAG_INSTAGRAM] });
+const lireEnCache = unstable_cache(lireInstagram, ["instagram-v2"], { revalidate: 86400, tags: [TAG_INSTAGRAM] });
 
 export async function getStats(): Promise<Stats> {
   if (!process.env.META_ACCESS_TOKEN) return exemple();
@@ -92,6 +95,8 @@ function depuisInstagram(d: InstagramBrut): Stats {
         restent3s: r.restent3s,
         foisNormale,
         teinte: i % 6,
+        essai: r.essai,
+        statsIncompletes: r.statsIncompletes,
         bilan: (foisNormale >= 1 ? "bon" : "moyen") as Reel["bilan"],
         explication: "",
       };
@@ -102,8 +107,15 @@ function depuisInstagram(d: InstagramBrut): Stats {
 
   const il30j = Date.now() - 30 * 86400_000;
   const recents = reels.filter((r) => new Date(r.date).getTime() >= il30j);
+  const essais = reels.filter((r) => r.essai);
 
   return {
+    essais: {
+      nb: essais.length,
+      medianeVues: mediane(essais.map((r) => r.vues)),
+      medianeClassiques: mediane(reels.filter((r) => !r.essai).map((r) => r.vues)),
+      meilleur: essais[0],
+    },
     source: "instagram",
     majLe: d.majLe,
     profil: { username: d.profil.username, abonnes: d.profil.abonnes },
@@ -117,11 +129,19 @@ function depuisInstagram(d: InstagramBrut): Stats {
 
 // Explication simple, sans jargon, en attendant l'analyse par Claude (étape 4).
 function expliquer(
-  r: Pick<Reel, "vues" | "foisNormale" | "restent3s" | "dureeMoyenne" | "partages" | "enregistrements" | "date">,
+  r: Pick<Reel, "vues" | "foisNormale" | "restent3s" | "dureeMoyenne" | "partages" | "enregistrements" | "date" | "essai" | "statsIncompletes">,
   ref: { medDuree: number; medPartages: number; medEnreg: number },
 ): string {
   const phrases: string[] = [];
   const x = r.foisNormale;
+  if (r.statsIncompletes && r.vues === 0)
+    return "Instagram n'a pas encore donné les chiffres de ce Reel. Ils apparaîtront à une prochaine mise à jour.";
+  if (r.essai)
+    phrases.push(
+      x >= 1
+        ? "C'est un Reel d'essai : il a été montré à des gens qui ne te suivent pas, et ils ont accroché. C'est un très bon sujet pour attirer de nouvelles abonnées."
+        : "C'est un Reel d'essai : il a été montré à des gens qui ne te suivent pas, et le sujet ne les a pas encore assez retenus.",
+    );
   const ageJours = (Date.now() - new Date(r.date).getTime()) / 86400_000;
 
   if (x >= 1.5) phrases.push(`Ce Reel a fait ${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois tes vues habituelles.`);
@@ -170,6 +190,8 @@ function exemple(erreur?: string): Stats {
       explication: r.explication,
       bilan: i < 3 ? "bon" : "moyen",
       teinte: r.teinte,
+      essai: false,
+      statsIncompletes: false,
     }));
   return {
     source: "exemple",
@@ -181,5 +203,6 @@ function exemple(erreur?: string): Stats {
     nouveauxAbonnes30j: PROFIL.nouveauxAbonnes30j,
     vues30j: PROFIL.vuesCumulees30j,
     reels30j: PROFIL.reels30j,
+    essais: { nb: 0, medianeVues: 0, medianeClassiques: 0 },
   };
 }

@@ -3,7 +3,7 @@
 
 // META_GRAPH_URL sert uniquement aux tests locaux (faux serveur) ; en production on parle directement à Meta.
 const GRAPH = process.env.META_GRAPH_URL ?? "https://graph.facebook.com/v27.0";
-const NB_REELS_MAX = 30;
+const NB_REELS_MAX = 50;
 
 export type ReelBrut = {
   id: string;
@@ -19,6 +19,8 @@ export type ReelBrut = {
   enregistrements: number;
   dureeMoyenne: number | null; // secondes
   restent3s: number | null; // %
+  essai: boolean; // Reel d'essai (montré d'abord aux non-abonnées, absent de la grille du profil)
+  statsIncompletes: boolean;
 };
 
 export type InstagramBrut = {
@@ -127,6 +129,7 @@ type Media = {
   timestamp: string;
   permalink?: string;
   thumbnail_url?: string;
+  is_shared_to_feed?: boolean;
   like_count?: number;
   comments_count?: number;
 };
@@ -136,7 +139,7 @@ async function lireReels(ig: string): Promise<ReelBrut[]> {
   let apres: string | undefined;
   for (let page = 0; page < 4 && reels.length < NB_REELS_MAX; page++) {
     const res = await graph<{ data: Media[]; paging?: { cursors?: { after?: string }; next?: string } }>(`${ig}/media`, {
-      fields: "id,caption,media_product_type,timestamp,permalink,thumbnail_url,like_count,comments_count",
+      fields: "id,caption,media_product_type,timestamp,permalink,thumbnail_url,is_shared_to_feed,like_count,comments_count",
       limit: "50",
       ...(apres ? { after: apres } : {}),
     });
@@ -157,7 +160,16 @@ async function lireReels(ig: string): Promise<ReelBrut[]> {
 
   return parPaquets(liste, 6, async (m) => {
     const metric = ["views", "reach", "saved", "shares", "ig_reels_avg_watch_time", ...(skipDispo ? ["reels_skip_rate"] : [])];
-    const ins = await graph<{ data: Insight[] }>(`${m.id}/insights`, { metric: metric.join(",") }).catch(() => ({ data: [] as Insight[] }));
+    // Une seule métrique refusée fait échouer toute la demande (c'est le cas de certains Reels d'essai) :
+    // dans ce cas on redemande chaque métrique séparément pour garder tout ce qui est disponible.
+    let complet = true;
+    const ins = await graph<{ data: Insight[] }>(`${m.id}/insights`, { metric: metric.join(",") }).catch(async () => {
+      const unes = await Promise.all(
+        metric.map((x) => graph<{ data: Insight[] }>(`${m.id}/insights`, { metric: x }).then((r) => r.data).catch(() => null)),
+      );
+      complet = unes.every(Boolean);
+      return { data: unes.flatMap((u) => u ?? []) };
+    });
     const skip = valeur(ins.data, "reels_skip_rate");
     const moyMs = valeur(ins.data, "ig_reels_avg_watch_time");
     return {
@@ -174,6 +186,8 @@ async function lireReels(ig: string): Promise<ReelBrut[]> {
       enregistrements: valeur(ins.data, "saved") ?? 0,
       dureeMoyenne: moyMs === null ? null : Math.round(moyMs / 100) / 10,
       restent3s: skip === null ? null : Math.round(100 - skip),
+      essai: m.is_shared_to_feed === false,
+      statsIncompletes: !complet || valeur(ins.data, "views") === null,
     };
   });
 }

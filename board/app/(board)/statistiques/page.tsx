@@ -10,8 +10,8 @@ import { compact, dateCourte, entier } from "@/lib/format";
 export const metadata = { title: "Mes statistiques · Board TSB" };
 export const dynamic = "force-dynamic";
 
-export default async function Statistiques({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
-  const { vue } = await searchParams;
+export default async function Statistiques({ searchParams }: { searchParams: Promise<{ vue?: string; type?: string }> }) {
+  const { vue, type } = await searchParams;
   const profil = vue === "profil";
   const stats = await getStats();
 
@@ -31,13 +31,14 @@ export default async function Statistiques({ searchParams }: { searchParams: Pro
         <Link href="/statistiques?vue=profil" className={`chip${profil ? " on" : ""}`}>Mon profil</Link>
       </div>
 
-      {profil ? <AuditProfil /> : <MesReels stats={stats} />}
+      {profil ? <AuditProfil /> : <MesReels stats={stats} type={type === "essai" || type === "classique" ? type : "tous"} />}
     </>
   );
 }
 
-function MesReels({ stats }: { stats: Stats }) {
-  const reels = stats.reels;
+function MesReels({ stats, type }: { stats: Stats; type: "tous" | "essai" | "classique" }) {
+  const reels = stats.reels.filter((r) => (type === "tous" ? true : type === "essai" ? r.essai : !r.essai));
+  const { essais } = stats;
   const totalVues = reels.reduce((s, r) => s + r.vues, 0);
   const avecRetention = reels.filter((r) => r.restent3s !== null);
   const moyRestent = avecRetention.length
@@ -85,6 +86,26 @@ function MesReels({ stats }: { stats: Stats }) {
         )}
       </div>
 
+      {essais.nb > 0 && (
+        <div className="card" style={{ marginTop: 22 }}>
+          <div className="card-titre">Tes Reels d'essai</div>
+          <div className="card-sous" style={{ marginBottom: 14 }}>
+            Montrés d'abord à des gens qui ne te suivent pas : ils te disent quels sujets attirent de nouvelles abonnées
+          </div>
+          <div className="metrics" style={{ marginTop: 0 }}>
+            <div className="metric"><b>{essais.nb}</b><span>Reels d'essai</span></div>
+            <div className="metric"><b>{compact(essais.medianeVues)}</b><span>vues habituelles en essai</span></div>
+            <div className="metric"><b>{compact(essais.medianeClassiques)}</b><span>vues habituelles en classique</span></div>
+          </div>
+          {essais.meilleur && (
+            <p style={{ margin: "14px 0 0", fontSize: 13.5 }}>
+              Ton meilleur essai : « {essais.meilleur.titre} », avec {compact(essais.meilleur.vues)} vues.
+              {essais.meilleur.vues > essais.medianeClassiques * 1.5 && " Il a fait mieux que tes Reels classiques : publie-le aussi pour tes abonnées, ou refais-en une version."}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="section-head">
         <h2 className="section-title">Tes Reels, du plus vu au moins vu</h2>
         {moyRestent !== null && (
@@ -93,6 +114,14 @@ function MesReels({ stats }: { stats: Stats }) {
           </span>
         )}
       </div>
+
+      {essais.nb > 0 && (
+        <div className="filters">
+          <Link href="/statistiques" className={`chip${type === "tous" ? " on" : ""}`}>Tous</Link>
+          <Link href="/statistiques?type=classique" className={`chip${type === "classique" ? " on" : ""}`}>Classiques</Link>
+          <Link href="/statistiques?type=essai" className={`chip${type === "essai" ? " on" : ""}`}>Essais ({essais.nb})</Link>
+        </div>
+      )}
 
       <div className="reel-list">
         {reels.map((r, i) => (
@@ -104,6 +133,7 @@ function MesReels({ stats }: { stats: Stats }) {
                 <span className={`pill ${r.foisNormale >= 1.5 ? "pill-or" : "pill-sable"}`}>
                   {r.foisNormale.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}× ta normale
                 </span>
+                {r.essai && <span className="pill pill-sombre">Essai</span>}
                 <span className="spacer" />
                 <span className="reel-meta">Publié le {dateCourte(r.date)}</span>
               </div>
