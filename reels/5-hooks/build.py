@@ -11,12 +11,12 @@ DUR = 5.16
 DARK = '#523301'
 PILL = 'vole ces 5 hooks pour ta semaine :'
 # this week's hooks (fill-in templates, like hers)
-DAYS = [      # week of 2026-12-14 — generic fill-in templates (any métier)
-    ('LUNDI :', 46, 770, ['3 choses que je ne conseillerai jamais', 'à une [métier] qui débute.']),
-    ('MARDI :', 46, 945, ['Si j’avais su ça plus tôt,', 'j’aurais gagné [X] ans.']),
-    ('MERCREDI :', 34, 1110, ['Le jour où j’ai arrêté de [habitude],', 'tout a changé.']),
-    ('JEUDI :', 40, 1290, ['Pourquoi je refuse de [pratique]', 'alors que tout le monde le fait.']),
-    ('VENDREDI :', 34, 1475, ['Ce que [X] mois de [activité]', 'm’ont vraiment appris.']),
+DAYS = [      # week of 2026-12-21 (end of year) — generic fill-in templates (any métier)
+    ('LUNDI :', 46, 770, ['Ce que je change dans mon métier', 'de [métier] pour l’année prochaine.']),
+    ('MARDI :', 46, 945, ['Mon bilan de l’année de [métier] :', 'ce qui a marché, ce qui a raté.']),
+    ('MERCREDI :', 34, 1110, ['Le conseil que j’aurais aimé recevoir', 'quand j’ai commencé [activité].']),
+    ('JEUDI :', 40, 1290, ['Une erreur que j’ai faite cette année', 'et ce qu’elle m’a appris.']),
+    ('VENDREDI :', 34, 1475, ['Si tu ne dois retenir qu’une chose', 'sur [sujet], c’est celle-ci.']),
 ]
 
 
