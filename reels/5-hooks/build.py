@@ -11,12 +11,12 @@ DUR = 5.16
 DARK = '#523301'
 PILL = 'vole ces 5 hooks pour ta semaine :'
 # this week's hooks (fill-in templates, like hers)
-DAYS = [      # week of 2026-12-21 (end of year) — generic fill-in templates (any métier)
-    ('LUNDI :', 46, 770, ['Ce que je change dans mon métier', 'de [métier] pour l’année prochaine.']),
-    ('MARDI :', 46, 945, ['Mon bilan de l’année de [métier] :', 'ce qui a marché, ce qui a raté.']),
-    ('MERCREDI :', 34, 1110, ['Le conseil que j’aurais aimé recevoir', 'quand j’ai commencé [activité].']),
-    ('JEUDI :', 40, 1290, ['Une erreur que j’ai faite cette année', 'et ce qu’elle m’a appris.']),
-    ('VENDREDI :', 34, 1475, ['Si tu ne dois retenir qu’une chose', 'sur [sujet], c’est celle-ci.']),
+DAYS = [      # week of 2026-12-28 (new year) — generic fill-in templates (any métier)
+    ('LUNDI :', 46, 770, ['Mes 3 objectifs de [métier]', 'pour l’année qui arrive.']),
+    ('MARDI :', 46, 945, ['Ce que j’arrête en [année]', 'pour enfin [résultat].']),
+    ('MERCREDI :', 34, 1110, ['La meilleure décision de mon année', 'en tant que [métier].']),
+    ('JEUDI :', 40, 1290, ['Si tu commences [activité] cette année,', 'commence par ça.']),
+    ('VENDREDI :', 34, 1475, ['Le mot qui résume mon année :', '[mot]. Je t’explique.']),
 ]
 
 
